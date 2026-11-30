@@ -15,6 +15,10 @@ set -eu
 SESSION_PATH="${HANDLE_MCP_SESSION_PATH:-$HOME/.config/handle-mcp/nemlig.json}"
 
 if [ -f /secrets/nemlig/session ]; then
+  if [ ! -r /secrets/nemlig/session ]; then
+    echo "entrypoint: /secrets/nemlig/session is not readable by $(id -un); make the mounted file readable to the container" >&2
+    exit 1
+  fi
   mkdir -p "$(dirname "$SESSION_PATH")"
   chmod 700 "$(dirname "$SESSION_PATH")"
   (umask 077 && cp /secrets/nemlig/session "$SESSION_PATH")

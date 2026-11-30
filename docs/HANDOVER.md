@@ -43,7 +43,7 @@ The design and scaffolding were done on 29 November 2026 in a chat on the wrong 
 
 1. Create a private GitHub repo from this zip and commit everything, including `package-lock.json`.
 2. ~~`npm test` and `npm run typecheck`~~ Done 30 November; all green.
-3. Log in to Nemlig with handle-mcp (README, "Run it locally"), start the sidecar with `docker compose up -d`, and run `npm run test:contract -w apps/server`.
+3. Run the contract tests against the real Nemlig: either Actions > "Nemlig check" with the secrets `NEMLIG_EMAIL` and `NEMLIG_PASSWORD` (works from a phone), or locally as in README, "Run it locally".
 4. Review past purchases in the web view to seed the gluten-safe list.
 5. Plan one Sunday from Claude Code against the local server before deploying anything.
 6. Then the Google Cloud, Neon and GitHub setup in the README.
