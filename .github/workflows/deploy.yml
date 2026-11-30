@@ -40,7 +40,7 @@ jobs:
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
           REPO="$REGION-docker.pkg.dev/$PROJECT_ID/madplan"
           docker build -t "$REPO/server:$TAG" --build-arg WEB_BASE_URL="https://$DOMAIN" .
-          docker build -t "$REPO/handle-mcp:$TAG" --build-arg HANDLE_MCP_REF="${HANDLE_MCP_REF:-main}" sidecar/handle-mcp
+          docker build -t "$REPO/handle-mcp:$TAG" ${HANDLE_MCP_REF:+--build-arg HANDLE_MCP_REF="$HANDLE_MCP_REF"} sidecar/handle-mcp
           docker push "$REPO/server:$TAG"
           docker push "$REPO/handle-mcp:$TAG"
 

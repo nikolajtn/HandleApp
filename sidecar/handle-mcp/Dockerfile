@@ -5,8 +5,8 @@
 # can break any day: bump HANDLE_MCP_REF only after the contract tests pass.
 
 FROM python:3.12-slim
-# TODO: replace main with a commit SHA before the first deploy.
-ARG HANDLE_MCP_REF=main
+# v1.12.1. The one place the version is pinned; HANDLE_MCP_REF in GitHub overrides it.
+ARG HANDLE_MCP_REF=bcdd372b7c38869ef1399c8d9cd265d9d473c784
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/* \
  && pip install --no-cache-dir uv \
  && useradd --create-home app

@@ -24,10 +24,11 @@ The design and scaffolding were done on 29 November 2026 in a chat on the wrong 
 
 **Written but not yet built or run:** web view, MCP App views, Express/MCP adapters, Postgres repositories, Dockerfiles, Cloud Run service, workflows.
 
-**Guessed, one file each** (see README "Check before the first deploy"):
+**handle-mcp checked** (v1.12.1, pinned in the sidecar Dockerfile):
 
-- handle-mcp argument and field names: `apps/server/src/adapters/driven/nemlig/` (a script dumps the real schemas to compare).
-- Where handle-mcp stores the Nemlig login, and whether it rewrites it: `sidecar/handle-mcp/entrypoint.sh`.
+- The Nemlig adapter uses the real tool schemas, saved in `apps/server/test/contract/tool-schemas.json`. Every call names the store; before, search would have mixed in Bilka and REMA 1000 products. Tested through mcp-proxy, but not yet against Nemlig with a real login.
+- The login is a session file written by `login nemlig --from-env`. handle-mcp never rewrites it and it lasts about a year. The entrypoint now makes it chmod 600, which handle-mcp requires.
+- handle-mcp gives no allergen data. The approved list is the gate, and whoever approves checks the label on nemlig.com for "kan indeholde spor af gluten".
 
 **Not built yet:** OAuth so the server can be added as a connector in the Claude app (until then: Claude Code or Desktop with a token header), Bilka, AI images, a settings screen.
 
@@ -42,7 +43,7 @@ The design and scaffolding were done on 29 November 2026 in a chat on the wrong 
 
 1. Create a private GitHub repo from this zip and commit everything, including `package-lock.json`.
 2. ~~`npm test` and `npm run typecheck`~~ Done 30 November; all green.
-3. Log in to Nemlig with handle-mcp, start the sidecar with `docker compose up -d`, run `npm run sidecar:schemas -w apps/server`, and fix the mapping until `npm run test:contract -w apps/server` passes.
+3. Log in to Nemlig with handle-mcp (README, "Run it locally"), start the sidecar with `docker compose up -d`, and run `npm run test:contract -w apps/server`.
 4. Review past purchases in the web view to seed the gluten-safe list.
 5. Plan one Sunday from Claude Code against the local server before deploying anything.
 6. Then the Google Cloud, Neon and GitHub setup in the README.

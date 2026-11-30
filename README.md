@@ -45,8 +45,11 @@ npm run dev:memory -w apps/server   # API on :8080, token "dev-token"
 npm run dev:web                     # web view on :5173 → open http://localhost:5173/?t=dev-token
 
 # The real thing, locally:
-uvx --from git+https://github.com/NJohansen/handle-mcp handle-mcp login nemlig
-#   → copy the login file it writes to .local/nemlig/session (see checklist)
+read "HANDLE_NEMLIG_EMAIL?Nemlig-email: "; read -s "HANDLE_NEMLIG_PASSWORD?Nemlig-kodeord: "; echo
+HANDLE_NEMLIG_EMAIL=$HANDLE_NEMLIG_EMAIL HANDLE_NEMLIG_PASSWORD=$HANDLE_NEMLIG_PASSWORD \
+  HANDLE_CONFIG_DIR=.local/nemlig uvx handle-mcp@1.12.1 login nemlig --from-env
+unset HANDLE_NEMLIG_PASSWORD
+mv .local/nemlig/nemlig.json .local/nemlig/session   # the session only, never the password
 cp .env.example .env
 docker compose up -d                # Postgres + handle-mcp sidecar on :8081
 npm run migrate
@@ -65,13 +68,13 @@ claude mcp add --transport http madplan http://localhost:8080/mcp \
 
 These could not be verified when the repo was scaffolded. Each has one place to fix.
 
-- [ ] **handle-mcp argument and field names.** Run `npm run sidecar:schemas -w apps/server` with the sidecar up, then compare `apps/server/test/contract/tool-schemas.json` with `TOOLS` in `nemlig-store.ts` and the readers in `nemlig/mapping.ts`. Then `npm run test:contract -w apps/server`.
-- [ ] **Gluten data from Nemlig.** Does search return allergens, a gluten-free label or an EAN? `mapping.ts` reads them if they exist. EAN decides how cheap the Bilka step will be.
-- [ ] **Where handle-mcp keeps the Nemlig login**, and whether it rewrites it on refresh. Set `HANDLE_MCP_SESSION_PATH` (GitHub variable and `.env`) to that file. The sidecar copies the secret there on every start; if handle-mcp needs to write it back, Cloud Run will lose the refreshed session on restart and this needs a different store.
-- [ ] **mcp-proxy serves streamable HTTP at `/mcp`.** If handle-mcp gains its own HTTP transport, drop mcp-proxy in the sidecar Dockerfile.
+- [x] **handle-mcp argument and field names.** Checked against v1.12.1 on 30 November 2026 (`apps/server/test/contract/tool-schemas.json`). Still to do: `npm run test:contract -w apps/server` against the real Nemlig, with a login.
+- [x] **Gluten data from Nemlig.** handle-mcp gives no allergens: only name, brand, size, category and an EAN when known. `mapping.ts` blocks gluten grains it finds in the name or category, but "kan indeholde spor af gluten" is never visible to the code. **Whoever approves a product checks its label on nemlig.com.**
+- [x] **Where handle-mcp keeps the Nemlig login.** `login --from-env` writes the session to `nemlig.json`; the server reads it from `~/.config/handle-mcp/` and refuses it unless it is chmod 600, which the entrypoint does. It never rewrites a session file, and a nemlig session lasts about a year: then log in again and add a new version of the secret.
+- [x] **mcp-proxy serves streamable HTTP at `/mcp`.** Tested with the adapter. handle-mcp v1.12.1 speaks stdio only; if it gains an HTTP transport, drop mcp-proxy.
 - [x] **MCP Apps client API.** `apps/mcp-ui/src/bridge.ts` is the only file that uses `@modelcontextprotocol/ext-apps`. Checked against 1.7.5 on 30 November 2026.
 - [ ] **App-only tools.** Approving products, approving the plan and filling the cart are marked app-only (`_meta.ui.visibility: ["app"]`), but are only registered when `MCP_APP_ONLY_TOOLS=true`. Leave it `false` until you have confirmed Claude hides them from the model. Until then those buttons link to the web view.
-- [ ] **Pin handle-mcp.** Set the `HANDLE_MCP_REF` variable to a commit SHA.
+- [x] **Pin handle-mcp.** The sidecar Dockerfile pins v1.12.1. Bump it only after the contract tests pass.
 - [ ] **Household settings.** `eatersPerDinner`, `servingsPerDish` and the organic price cap in `domain/types.ts` are placeholders.
 
 ## Deploy: Google Cloud Run + Neon
@@ -128,8 +131,7 @@ gcloud iam service-accounts add-iam-policy-binding $DEPLOY_SA --role=roles/iam.w
 | `GCP_WIF_PROVIDER` | `projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/github/providers/github` |
 | `GCP_DEPLOY_SA` | `madplan-deploy@<PROJECT_ID>.iam.gserviceaccount.com` |
 | `DOMAIN` | `plan.vektor.social` |
-| `HANDLE_MCP_REF` | a handle-mcp commit SHA |
-| `HANDLE_MCP_SESSION_PATH` | where handle-mcp reads its login (checklist) |
+| `HANDLE_MCP_REF` | optional: a handle-mcp commit SHA to try instead of the pinned one |
 
 No secrets are stored in GitHub.
 
