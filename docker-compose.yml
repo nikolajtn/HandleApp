@@ -1,0 +1,30 @@
+# Local development: Postgres and the handle-mcp sidecar.
+# Run the server on your machine with `npm run dev` (it reads .env).
+#   docker compose up -d
+#   cp .env.example .env && npm run migrate && npm run dev
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: madplan
+      POSTGRES_PASSWORD: madplan
+      POSTGRES_DB: madplan
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  handle-mcp:
+    build: ./sidecar/handle-mcp
+    environment:
+      HOST: 0.0.0.0 # reachable from your machine in local dev only
+      PORT: '8081'
+      HANDLE_MCP_SESSION_PATH: ${HANDLE_MCP_SESSION_PATH:-}
+    ports:
+      - '8081:8081'
+    volumes:
+      - ./.local/nemlig:/secrets/nemlig:ro
+
+volumes:
+  pgdata:

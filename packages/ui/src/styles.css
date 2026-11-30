@@ -1,0 +1,379 @@
+/*
+  Madplan UI. Cool sage paper, pine ink, beetroot for the one action that
+  matters on each screen. The weekly total is set like a till receipt:
+  it is what replaces the Nemlig invoice in our heads.
+*/
+
+:root {
+  --paper: #f3f5f0;
+  --surface: #ffffff;
+  --ink: #1c2a22;
+  --muted: #5e6b62;
+  --line: #d5dcd3;
+  --beet: #9e2a5a;
+  --beet-ink: #ffffff;
+  --leaf: #2f7d4f;
+  --amber: #a35f00;
+  --amber-bg: #fbf0dc;
+  --danger: #b3261e;
+
+  --font-display: 'Young Serif', 'Iowan Old Style', Georgia, serif;
+  --font-body: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --font-figures: 'Atkinson Hyperlegible Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --r-small: 6px;
+  --r-large: 14px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #131a16;
+    --surface: #1b241f;
+    --ink: #e6ece6;
+    --muted: #9aa79f;
+    --line: #2e3a33;
+    --beet: #d45a8c;
+    --beet-ink: #1b0a12;
+    --leaf: #6cc493;
+    --amber: #f0b35a;
+    --amber-bg: #33270f;
+    --danger: #ff8a80;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--beet);
+  outline-offset: 2px;
+}
+
+.mp {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+}
+
+.mp-week {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 2rem;
+  line-height: 1.15;
+}
+
+.mp-sub {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.mp-status {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* The receipt: the one bold element on the plan screen. */
+.mp-receipt {
+  margin: 24px 0;
+  padding: 18px 18px 14px;
+  background: var(--surface);
+  border-radius: var(--r-small);
+  font-family: var(--font-figures);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  mask: radial-gradient(circle 5px at 50% 100%, transparent 98%, #000) 0 0 / 14px 100% repeat-x;
+  padding-bottom: 22px;
+}
+
+.mp-receipt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+}
+
+.mp-receipt-total {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--muted);
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+.mp-receipt-foot {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.mp-banner {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 0 0 24px;
+  padding: 14px 16px;
+  border-radius: var(--r-large);
+  background: var(--amber-bg);
+  color: var(--ink);
+}
+
+.mp-banner strong {
+  color: var(--amber);
+}
+
+.mp-h2 {
+  margin: 28px 0 8px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.35rem;
+}
+
+.mp-dishes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.mp-dish {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 14px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mp-dish:hover .mp-dish-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.mp-dish-name {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+.mp-dish-meta {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.mp-icon {
+  width: 44px;
+  height: 44px;
+  color: var(--leaf);
+}
+
+.mp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.mp-btn {
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-small);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.mp-btn-primary {
+  border-color: var(--beet);
+  background: var(--beet);
+  color: var(--beet-ink);
+  font-weight: 700;
+}
+
+.mp-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mp-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--beet);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.mp-error {
+  margin: 16px 0;
+  color: var(--danger);
+}
+
+/* Dish detail */
+.mp-back {
+  margin-bottom: 16px;
+}
+
+.mp-steps {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.mp-steps li {
+  margin-bottom: 10px;
+}
+
+.mp-ingredients {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mp-ingredients li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.mp-gluten {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+}
+
+.mp-gluten-approved {
+  color: var(--leaf);
+}
+
+.mp-gluten-waiting {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.mp-gluten-blocked-by-label {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+/* Score 0–10 */
+.mp-score {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  gap: 4px;
+  margin: 8px 0 12px;
+}
+
+.mp-score button {
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-small);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-figures);
+  cursor: pointer;
+}
+
+.mp-score button[aria-pressed='true'] {
+  border-color: var(--beet);
+  background: var(--beet);
+  color: var(--beet-ink);
+}
+
+.mp-textarea {
+  width: 100%;
+  min-height: 80px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-small);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+/* History */
+.mp-history-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  width: 100%;
+  padding: 14px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mp-history-total {
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.mp-history-dishes {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.mp-approvals li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.mp-approvals input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--beet);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mp-receipt {
+    animation: mp-print 420ms ease-out both;
+  }
+  @keyframes mp-print {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+}

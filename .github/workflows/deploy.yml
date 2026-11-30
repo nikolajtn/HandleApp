@@ -1,0 +1,61 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation: no cloud keys stored in GitHub
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION }}
+      DOMAIN: ${{ vars.DOMAIN }}
+      HANDLE_MCP_SESSION_PATH: ${{ vars.HANDLE_MCP_SESSION_PATH }}
+      HANDLE_MCP_REF: ${{ vars.HANDLE_MCP_REF }}
+      TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and push images
+        run: |
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          REPO="$REGION-docker.pkg.dev/$PROJECT_ID/madplan"
+          docker build -t "$REPO/server:$TAG" --build-arg WEB_BASE_URL="https://$DOMAIN" .
+          docker build -t "$REPO/handle-mcp:$TAG" --build-arg HANDLE_MCP_REF="${HANDLE_MCP_REF:-main}" sidecar/handle-mcp
+          docker push "$REPO/server:$TAG"
+          docker push "$REPO/handle-mcp:$TAG"
+
+      - name: Run database migrations
+        run: |
+          DATABASE_URL="$(gcloud secrets versions access latest --secret=madplan-database-url)"
+          echo "::add-mask::$DATABASE_URL"
+          docker run --rm -e DATABASE_URL="$DATABASE_URL" \
+            "$REGION-docker.pkg.dev/$PROJECT_ID/madplan/server:$TAG" \
+            node apps/server/dist/adapters/driven/postgres/migrate.js
+
+      - name: Deploy Cloud Run service
+        run: |
+          envsubst < deploy/cloudrun/service.yaml > /tmp/service.yaml
+          gcloud run services replace /tmp/service.yaml --region "$REGION" --project "$PROJECT_ID"
+          # Public endpoint; the app checks every request's bearer token itself.
+          gcloud run services add-iam-policy-binding madplan --region "$REGION" --project "$PROJECT_ID" \
+            --member=allUsers --role=roles/run.invoker --quiet

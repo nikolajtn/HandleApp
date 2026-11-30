@@ -1,0 +1,77 @@
+# One Cloud Run service, two containers. The deploy workflow fills in the
+# ${...} values with envsubst and runs `gcloud run services replace`.
+#
+# - server:     ingress, Node (MCP endpoint, web view, API) on :8080
+# - handle-mcp: sidecar on localhost:8081, only reachable by the server
+#
+# Max one instance: a single owner of the Nemlig session and cart.
+
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: madplan
+  labels:
+    cloud.googleapis.com/location: ${REGION}
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: '0'
+        autoscaling.knative.dev/maxScale: '1'
+        run.googleapis.com/startup-cpu-boost: 'true'
+        run.googleapis.com/container-dependencies: '{"server":["handle-mcp"]}'
+    spec:
+      serviceAccountName: madplan-runtime@${PROJECT_ID}.iam.gserviceaccount.com
+      containerConcurrency: 20
+      timeoutSeconds: 120
+      containers:
+        - name: server
+          image: ${REGION}-docker.pkg.dev/${PROJECT_ID}/madplan/server:${TAG}
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SIDECAR_URL
+              value: http://localhost:8081/mcp
+            - name: WEB_BASE_URL
+              value: https://${DOMAIN}
+            - name: MCP_APP_ONLY_TOOLS
+              value: 'false'
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: madplan-database-url
+                  key: latest
+          resources:
+            limits:
+              cpu: '1'
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+        - name: handle-mcp
+          image: ${REGION}-docker.pkg.dev/${PROJECT_ID}/madplan/handle-mcp:${TAG}
+          env:
+            - name: PORT
+              value: '8081'
+            - name: HANDLE_MCP_SESSION_PATH
+              value: ${HANDLE_MCP_SESSION_PATH}
+          resources:
+            limits:
+              cpu: '1'
+              memory: 512Mi
+          startupProbe:
+            tcpSocket:
+              port: 8081
+          volumeMounts:
+            - name: nemlig-session
+              mountPath: /secrets/nemlig
+      volumes:
+        - name: nemlig-session
+          secret:
+            secretName: madplan-nemlig-session
+            items:
+              - key: latest
+                path: session
