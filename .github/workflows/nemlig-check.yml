@@ -2,11 +2,18 @@ name: Nemlig check
 
 # Logs in to Nemlig with the repository secrets NEMLIG_EMAIL and NEMLIG_PASSWORD,
 # starts the handle-mcp sidecar and runs the read-only contract tests: one search
-# and the latest orders, never the cart. Started by hand from the Actions tab,
-# which works from a phone. The Nemlig session exists only during the run.
+# and the latest orders, never the cart. Started by hand from the Actions tab
+# (works from a phone), and on a push that changes the sidecar or this file.
+# The Nemlig session exists only during the run.
 
 on:
   workflow_dispatch:
+  # Also when the sidecar or this check changes, so a broken sidecar shows up at once.
+  push:
+    branches: [main]
+    paths:
+      - sidecar/**
+      - .github/workflows/nemlig-check.yml
 
 permissions:
   contents: read
@@ -43,7 +50,9 @@ jobs:
           fi
           uvx handle-mcp@1.12.1 login nemlig --from-env
           mv .local/nemlig/nemlig.json .local/nemlig/session
-          # The container's user is not the runner's user. This VM is thrown away after the run.
+          # handle-mcp locks the folder to the runner's user, and the container runs as
+          # another user. Open both for reading: this VM is thrown away after the run.
+          chmod 755 .local/nemlig
           chmod 644 .local/nemlig/session
 
       - name: Start the sidecar

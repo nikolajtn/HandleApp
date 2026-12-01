@@ -14,6 +14,11 @@ set -eu
 
 SESSION_PATH="${HANDLE_MCP_SESSION_PATH:-$HOME/.config/handle-mcp/nemlig.json}"
 
+if [ -d /secrets/nemlig ] && [ ! -x /secrets/nemlig ]; then
+  echo "entrypoint: cannot open /secrets/nemlig as $(id -un); make the mounted folder readable to the container" >&2
+  exit 1
+fi
+
 if [ -f /secrets/nemlig/session ]; then
   if [ ! -r /secrets/nemlig/session ]; then
     echo "entrypoint: /secrets/nemlig/session is not readable by $(id -un); make the mounted file readable to the container" >&2
