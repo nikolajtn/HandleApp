@@ -26,7 +26,7 @@ The design and scaffolding were done on 29 November 2026 in a chat on the wrong 
 
 **handle-mcp checked** (v1.12.1, pinned in the sidecar Dockerfile):
 
-- The Nemlig adapter uses the real tool schemas, saved in `apps/server/test/contract/tool-schemas.json`. Every call names the store; before, search would have mixed in Bilka and REMA 1000 products. Tested through mcp-proxy, but not yet against Nemlig with a real login.
+- The Nemlig adapter uses the real tool schemas, saved in `apps/server/test/contract/tool-schemas.json`. Every call names the store; before, search would have mixed in Bilka and REMA 1000 products. The contract tests pass against the real Nemlig (Actions > "Nemlig check", 1 December 2026).
 - The login is a session file written by `login nemlig --from-env`. handle-mcp never rewrites it and it lasts about a year. The entrypoint now makes it chmod 600, which handle-mcp requires.
 - handle-mcp gives no allergen data. The approved list is the gate, and whoever approves checks the label on nemlig.com for "kan indeholde spor af gluten".
 
@@ -43,7 +43,7 @@ The design and scaffolding were done on 29 November 2026 in a chat on the wrong 
 
 1. Create a private GitHub repo from this zip and commit everything, including `package-lock.json`.
 2. ~~`npm test` and `npm run typecheck`~~ Done 30 November; all green.
-3. Run the contract tests against the real Nemlig: either Actions > "Nemlig check" with the secrets `NEMLIG_EMAIL` and `NEMLIG_PASSWORD` (works from a phone), or locally as in README, "Run it locally".
+3. ~~Contract tests against the real Nemlig~~ Done 1 December: Actions > "Nemlig check", with the secrets `NEMLIG_EMAIL` and `NEMLIG_PASSWORD`.
 4. Review past purchases in the web view to seed the gluten-safe list.
 5. Plan one Sunday from Claude Code against the local server before deploying anything.
 6. Then the Google Cloud, Neon and GitHub setup in the README.

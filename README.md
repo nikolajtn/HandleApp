@@ -68,7 +68,7 @@ claude mcp add --transport http madplan http://localhost:8080/mcp \
 
 These could not be verified when the repo was scaffolded. Each has one place to fix.
 
-- [x] **handle-mcp argument and field names.** Checked against v1.12.1 on 30 November 2026 (`apps/server/test/contract/tool-schemas.json`). Still to do: `npm run test:contract -w apps/server` against the real Nemlig, with a login.
+- [x] **handle-mcp argument and field names.** Checked against v1.12.1 on 30 November 2026 (`apps/server/test/contract/tool-schemas.json`). The contract tests passed against the real Nemlig on 1 December 2026 (Actions > Nemlig check).
 - [x] **Gluten data from Nemlig.** handle-mcp gives no allergens: only name, brand, size, category and an EAN when known. `mapping.ts` blocks gluten grains it finds in the name or category, but "kan indeholde spor af gluten" is never visible to the code. **Whoever approves a product checks its label on nemlig.com.**
 - [x] **Where handle-mcp keeps the Nemlig login.** `login --from-env` writes the session to `nemlig.json`; the server reads it from `~/.config/handle-mcp/` and refuses it unless it is chmod 600, which the entrypoint does. It never rewrites a session file, and a nemlig session lasts about a year: then log in again and add a new version of the secret.
 - [x] **mcp-proxy serves streamable HTTP at `/mcp`.** Tested with the adapter. handle-mcp v1.12.1 speaks stdio only; if it gains an HTTP transport, drop mcp-proxy.
