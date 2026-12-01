@@ -27,6 +27,8 @@ jobs:
           cache: npm
       - run: npm ci
       - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
 
       - name: Log in to Nemlig
         env:
@@ -49,13 +51,22 @@ jobs:
           docker build -t handle-mcp sidecar/handle-mcp
           docker run -d --name handle-mcp -p 8081:8081 -e HOST=0.0.0.0 \
             -v "$PWD/.local/nemlig:/secrets/nemlig:ro" handle-mcp
-          for i in $(seq 1 30); do nc -z localhost 8081 && break; sleep 1; done
-          nc -z localhost 8081 || { docker logs handle-mcp 2>&1 | tail -20; exit 1; }
+          # Docker opens the port before mcp-proxy listens, so wait for a real HTTP answer.
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/mcp || true)
+            [ "$code" != "000" ] && break
+            sleep 1
+          done
+          [ "$code" != "000" ] || { echo "::error::The sidecar did not answer in 60 seconds"; docker logs handle-mcp 2>&1 | tail -30; exit 1; }
 
       - name: Contract tests
         run: npm run test:contract -w apps/server
         env:
-          SIDECAR_URL: http://localhost:8081/mcp
+          SIDECAR_URL: http://127.0.0.1:8081/mcp
+
+      - name: Sidecar log
+        if: failure()
+        run: docker logs handle-mcp 2>&1 | tail -40
 
       - name: Clean up
         if: always()

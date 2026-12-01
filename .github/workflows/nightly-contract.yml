@@ -10,6 +10,8 @@ on:
 
 jobs:
   contract:
+    # Skipped until Google Cloud is set up (README, step 6).
+    if: vars.GCP_PROJECT_ID != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -38,11 +40,17 @@ jobs:
           docker run -d --name handle-mcp -p 8081:8081 -e HOST=0.0.0.0 \
             -e HANDLE_MCP_SESSION_PATH="${{ vars.HANDLE_MCP_SESSION_PATH }}" \
             -v "$PWD/.local/nemlig:/secrets/nemlig:ro" handle-mcp
-          for i in $(seq 1 30); do nc -z localhost 8081 && break; sleep 1; done
+          # Docker opens the port before mcp-proxy listens, so wait for a real HTTP answer.
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/mcp || true)
+            [ "$code" != "000" ] && break
+            sleep 1
+          done
+          [ "$code" != "000" ] || { echo "::error::The sidecar did not answer in 60 seconds"; docker logs handle-mcp 2>&1 | tail -30; exit 1; }
 
       - run: npm run test:contract -w apps/server
         env:
-          SIDECAR_URL: http://localhost:8081/mcp
+          SIDECAR_URL: http://127.0.0.1:8081/mcp
 
       - if: always()
         run: docker logs handle-mcp || true
